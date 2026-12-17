@@ -1,4 +1,4 @@
-<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe表示・PWAインストール対応・クリップボード＆カメラ許可・親URL維持リロード受信） -->
+<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe・PWA直接インストール実行ボタン＆設定診断・クリップボード＆カメラ許可・親URL維持リロード受信） -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -16,6 +16,7 @@
       height: 100dvh;
       overflow: hidden;
       background: #f4f6f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
     }
     #appFrame {
       width: 100%;
@@ -23,9 +24,72 @@
       border: none;
       display: block;
     }
+    .pwa-floating-bar {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      right: 10px;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pwa-floating-bar.show {
+      display: inline-flex;
+    }
+    .pwa-install-exec-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pwa-install-close-btn {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 2px 5px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pwa-diag-banner {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+      left: 10px;
+      right: 10px;
+      z-index: 9998;
+      display: none;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1.5px solid #fca5a5;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    }
+    .pwa-diag-banner.show {
+      display: block;
+    }
   </style>
 </head>
 <body>
+  <div id="pwaInstallBar" class="pwa-floating-bar">
+    <button type="button" id="pwaInstallExecBtn" class="pwa-install-exec-btn">📲アプリをインストール</button>
+    <button type="button" id="pwaInstallCloseBtn" class="pwa-install-close-btn" title="閉じる">✕</button>
+  </div>
+  <div id="pwaDiagBanner" class="pwa-diag-banner"></div>
+
   <iframe
     id="appFrame"
     title="アシスタントコア"
@@ -50,10 +114,72 @@
         }
       });
 
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      let deferredInstallPrompt = null;
+      const installBar = document.getElementById('pwaInstallBar');
+      const installBtn = document.getElementById('pwaInstallExecBtn');
+      const closeBtn = document.getElementById('pwaInstallCloseBtn');
+      const diagBanner = document.getElementById('pwaDiagBanner');
+
+      function showDiagError(msg) {
+        if (!diagBanner || isStandalone) return;
+        diagBanner.textContent = msg;
+        diagBanner.classList.add('show');
+      }
+
+      window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBar && !isStandalone) {
+          installBar.classList.add('show');
+        }
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', function() {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(function() {
+            deferredInstallPrompt = null;
+            if (installBar) installBar.classList.remove('show');
+          }).catch(function() {});
+        });
+      }
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+          if (installBar) installBar.classList.remove('show');
+        });
+      }
+
+      window.addEventListener('appinstalled', function() {
+        deferredInstallPrompt = null;
+        if (installBar) installBar.classList.remove('show');
+      });
+
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
-          navigator.serviceWorker.register('./sw.js').catch(function() {});
+          navigator.serviceWorker.register('./sw.js').catch(function(err) {
+            showDiagError('⚠️ sw.js の登録に失敗しました（GitHubリポジトリ直下に sw.js があるか確認してください）: ' + (err && err.message ? err.message : ''));
+          });
         });
+      }
+
+      if (!isStandalone) {
+        fetch('./manifest.json', { cache: 'no-store' })
+          .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function() {
+            return fetch('./icon-192.png', { cache: 'no-store' });
+          })
+          .then(function(iconRes) {
+            if (!iconRes.ok) throw new Error('icon-192.png HTTP ' + iconRes.status);
+          })
+          .catch(function(err) {
+            showDiagError('⚠️ PWAファイル配置エラー: ' + (err && err.message ? err.message : err) + '（manifest.json と icon-192.png / icon-512.png を index.html と同じ直下に配置してください）');
+          });
       }
     })();
   </script>
