@@ -1,0 +1,54 @@
+<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe表示・クリップボード＆カメラ許可・親URL維持リロード受信） -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>アシスタントコア</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #f4f6f9;
+    }
+    #appFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <iframe
+    id="appFrame"
+    title="アシスタントコア"
+    allow="clipboard-read; clipboard-write; camera; microphone"
+    style="width:100%; height:100%; border:none; display:block;"
+  ></iframe>
+
+  <script>
+    (function() {
+      'use strict';
+
+      const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyprrt3bTngKacdlCkf2HdbO4xVK1p8hlk8vbJEbrUc9g_ZKTORJKY2AfbGNB7fR6dJjg/exec';
+      const frameEl = document.getElementById('appFrame');
+      if (frameEl && GAS_WEBAPP_URL && GAS_WEBAPP_URL.indexOf('http') === 0) {
+        frameEl.src = GAS_WEBAPP_URL;
+      }
+
+      window.addEventListener('message', function(event) {
+        const data = event && event.data;
+        if (data && typeof data === 'object' && data.type === 'ACORE_RELOAD_PARENT') {
+          window.location.reload();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+<!-- === END OF FILE: index.html === -->
