@@ -1,10 +1,12 @@
-<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe表示・クリップボード＆カメラ許可・親URL維持リロード受信） -->
+<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe表示・PWAインストール対応・クリップボード＆カメラ許可・親URL維持リロード受信） -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="./manifest.json" />
   <title>アシスタントコア</title>
   <style>
     html, body {
@@ -35,7 +37,7 @@
     (function() {
       'use strict';
 
-      const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyprrt3bTngKacdlCkf2HdbO4xVK1p8hlk8vbJEbrUc9g_ZKTORJKY2AfbGNB7fR6dJjg/exec';
+      const GAS_WEBAPP_URL = 'ここにGASの/exec URLを貼り付け';
       const frameEl = document.getElementById('appFrame');
       if (frameEl && GAS_WEBAPP_URL && GAS_WEBAPP_URL.indexOf('http') === 0) {
         frameEl.src = GAS_WEBAPP_URL;
@@ -47,6 +49,12 @@
           window.location.reload();
         }
       });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./sw.js').catch(function() {});
+        });
+      }
     })();
   </script>
 </body>
