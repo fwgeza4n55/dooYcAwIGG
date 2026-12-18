@@ -1,4 +1,4 @@
-<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe・PWA直接インストール実行ボタン＆設定診断・クリップボード＆カメラ許可・親URL維持リロード受信） -->
+<!-- index.html｜役割：GitHub Pages公開用親HTML（全画面iframe・PWA直接インストール実行ボタン＆設定診断・クリップボード＆カメラ許可・親URL維持リロード受信・visualViewport高さ同期＆ルートスクロール0固定補正） -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -105,6 +105,25 @@
       const frameEl = document.getElementById('appFrame');
       if (frameEl && GAS_WEBAPP_URL && GAS_WEBAPP_URL.indexOf('http') === 0) {
         frameEl.src = GAS_WEBAPP_URL;
+      }
+
+      function syncViewportFrameHeight() {
+        try {
+          window.scrollTo(0, 0);
+        } catch (e) {}
+        if (!frameEl) return;
+        const nextHeight = window.visualViewport ? (window.visualViewport.height + 'px') : '100dvh';
+        frameEl.style.height = nextHeight;
+        document.documentElement.style.height = nextHeight;
+        document.body.style.height = nextHeight;
+      }
+
+      syncViewportFrameHeight();
+      window.addEventListener('DOMContentLoaded', syncViewportFrameHeight, { passive: true });
+      window.addEventListener('pageshow', syncViewportFrameHeight, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportFrameHeight, { passive: true });
+        window.visualViewport.addEventListener('scroll', syncViewportFrameHeight, { passive: true });
       }
 
       window.addEventListener('message', function(event) {
